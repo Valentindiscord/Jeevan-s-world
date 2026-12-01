@@ -61,14 +61,30 @@ app.use(session({
   }
 }));
 
-const loginLimiter = rateLimit({
+// Separate visitor and administrator limits.
+// Successful logins do not consume the failed-attempt allowance.
+const unlockLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  handler: (req, res) => {
+  handler: (_req, res) => {
     res.status(429).json({
-      error: "Too many attempts. Please wait 15 minutes and try again."
+      error: "Too many incorrect access attempts. Please wait 15 minutes before trying again."
+    });
+  }
+});
+
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: "Too many incorrect administrator sign-in attempts. Please wait 15 minutes before trying again."
     });
   }
 });
@@ -105,7 +121,7 @@ function requireAdmin(req, res, next) {
   return res.status(401).json({ error: "Administrator sign-in required." });
 }
 
-app.post("/api/unlock", loginLimiter, async (req, res) => {
+app.post("/api/unlock", unlockLimiter, async (req, res) => {
   const password = String(req.body.password || "");
   const ok = await bcrypt.compare(password, process.env.ACCESS_PASSWORD_HASH);
   if (!ok) return res.status(401).json({ error: "That access password is not correct." });
@@ -114,7 +130,7 @@ app.post("/api/unlock", loginLimiter, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/admin-login", loginLimiter, async (req, res) => {
+app.post("/api/admin-login", adminLoginLimiter, async (req, res) => {
   const password = String(req.body.password || "");
   const ok = await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH);
   if (!ok) return res.status(401).json({ error: "Administrator password is not correct." });
