@@ -1,39 +1,44 @@
-# Jeevan's World — private matrimonial portal
+# Jeevan's World — private introduction portal
 
-A luxury, invitation-only personal profile and marriage-compatibility questionnaire.
+An invitation-only personal profile and introduction questionnaire.
 
-## What's included
-- Shared invitation-password entrance (server-side verification).
-- Private profile pages with the two supplied portraits.
-- Personal story, family, lifestyle and relationship questionnaire.
-- PostgreSQL-backed application submissions.
-- Separate administrator password and private application inbox.
-- Server-side sessions, secure cookies in production, security headers and login/submission rate limits.
+## Security behavior in this version
 
-## Important privacy and accuracy notes
-- This is a deployable starter project, not a live hosted website.
-- Do not publish military intelligence affiliation, unit numbers, operational details, duty schedules, deployment information, or other sensitive service information. The public profile deliberately uses a general Armed Forces description.
-- The personal profile text is based on information supplied in the conversation. Review every statement before launch.
-- The uploaded biodata PDF lists a height of 6'1", while earlier profile information mentioned 5'11". This starter does not publish height pending confirmation.
-- Some family/pet details can change; verify them before publishing.
-- The current app collects only the questionnaire fields shown. Do not ask applicants for government IDs, bank details, passwords, or unnecessary sensitive information.
-- Add a clear privacy notice and retention/deletion process before inviting applicants. Restrict administrator access, use HTTPS, keep database backups encrypted, and delete submissions when no longer needed.
-- The shared invitation password is intentionally the mode selected in the setup conversation. For individual invitation codes, replace this with per-invite tokens and expiry.
+- The public `/` response contains only the invitation screen.
+- After the visitor password is verified, the server creates an authenticated session and serves `public/private.html`.
+- The private biography, application form, and personal photo files are not included in the unauthenticated HTML response.
+- Direct requests for either portrait require an authenticated visitor session.
+- Logout destroys the session and returns the browser to the invitation screen.
+- Sessions use HTTP-only, same-site cookies; production cookies are secure.
+- Login and submission endpoints are rate-limited.
 
 ## Local setup
+
 Requires Node.js 20+ and PostgreSQL.
 
 1. Copy `.env.example` to `.env`.
 2. Create a PostgreSQL database.
-3. Generate bcrypt hashes for two different passwords (visitor and administrator). For example, with the dependencies installed:
+3. Generate bcrypt hashes for separate visitor and administrator passwords:
    `node -e "require('bcryptjs').hash('YOUR_PASSWORD', 12).then(console.log)"`
-4. Set `ACCESS_PASSWORD_HASH`, `ADMIN_PASSWORD_HASH`, `DATABASE_URL`, and a long random `SESSION_SECRET` in `.env`.
-5. Install and run:
+4. Set `ACCESS_PASSWORD_HASH`, `ADMIN_PASSWORD_HASH`, `DATABASE_URL`, and a random `SESSION_SECRET` of at least 32 characters in `.env`.
+5. Install dependencies and start:
    `npm install`
    `npm start`
 6. Open `http://localhost:3000`.
 
-## Hosting
-Deploy the Node.js app to a host that supports Node.js and PostgreSQL. Configure all environment variables in the host's private settings. Use a custom domain and enforce HTTPS. Do not put passwords or database credentials in frontend files or commit `.env`.
+## Deploying the fix to Render
 
-The administrator link is at the bottom of the website. It is protected by the separate administrator password.
+1. Replace the files in your GitHub repository with the files in this ZIP, preserving the folder structure.
+2. Commit and push the changes to the branch connected to Render.
+3. Keep your existing Render environment variables; this update does not require a new password or database.
+4. In Render, confirm the latest deployment finishes successfully.
+5. Test the public URL in an Incognito window:
+   - Before login, only the invitation screen should appear.
+   - The page source should not contain the private profile text.
+   - After a correct password, the private profile should load.
+   - After Exit/logout, the invitation screen should return.
+6. Also test that opening `/portrait-main.png` directly in an Incognito window returns `401`.
+
+## Privacy reminders
+
+Review all profile details before launch. Use HTTPS, keep database credentials and password hashes in the hosting provider's private environment settings, and never commit `.env`. Add an appropriate privacy notice and retention/deletion process before collecting applications.
