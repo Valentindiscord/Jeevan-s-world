@@ -4,6 +4,11 @@ const site = $("#site");
 const unlockForm = $("#unlock-form");
 const gateError = $("#gate-error");
 
+// Start in the locked state so private content is never briefly displayed
+// while the server checks whether this browser has an authenticated session.
+gate.hidden = false;
+site.hidden = true;
+
 async function refreshSession() {
   try {
     const r = await fetch("/api/session");
